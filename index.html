@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoreVira</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">Core<span>Vira</span></div>
+            <div class="logo-sub">Suite de marketing con IA</div>
+        </div>
+
+        <!-- NAV SECCIONES -->
+        <div class="nav-section">
+            <div class="nav-title">Secciones</div>
+            <div class="nav-item active" onclick="switchSection('videos')">
+                <span class="nav-icon">▶</span> Analizador de videos
+            </div>
+            <div class="nav-item" onclick="switchSection('creadores')">
+                <span class="nav-icon">👤</span> Analizador de creadores
+            </div>
+            <div class="nav-item" onclick="switchSection('flyers')">
+                <span class="nav-icon">✦</span> Consultor de marketing
+            </div>
+            <div class="nav-item" onclick="switchSection('url')">
+                <span class="nav-icon">🔗</span> Analizar por URL
+            </div>
+        </div>
+
+        <div class="nav-title" style="margin-top: 8px;">Historial</div>
+        <div class="history-list" id="history-list"></div>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+                <div class="topbar-title">
+                    <span id="topbar-section">Analizador de videos</span>
+                </div>
+            </div>
+            <div class="topbar-badge">Powered by Groq</div>
+        </div>
+        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <div class="content">
+
+            <!-- SECCION 1: VIDEOS -->
+            <div id="section-videos" class="section active-section">
+                <div class="form-card">
+                    <div class="form-section-title">Datos del video</div>
+                    <div class="form-group">
+                        <label>Plataforma</label>
+                        <select id="platform">
+                            <option value="YouTube">YouTube</option>
+                            <option value="TikTok">TikTok</option>
+                            <option value="Instagram">Instagram</option>
+                            <option value="Facebook">Facebook</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Título del video</label>
+                        <input type="text" id="title" placeholder="Ej: Aprendí Python en 24 horas y esto pasó...">
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción</label>
+                        <textarea id="description" rows="4" placeholder="Pega aquí la descripción completa del video"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Hashtags</label>
+                        <input type="text" id="hashtags" placeholder="#python #programacion #coding">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Vistas</label>
+                            <input type="text" id="views" placeholder="2,300,000">
+                        </div>
+                        <div class="form-group">
+                            <label>Likes</label>
+                            <input type="text" id="likes" placeholder="180,000">
+                        </div>
+                        <div class="form-group">
+                            <label>Comentarios</label>
+                            <input type="text" id="comments" placeholder="4,200">
+                        </div>
+                        <div class="form-group">
+                            <label>Duración</label>
+                            <input type="text" id="duration" placeholder="12:34">
+                        </div>
+                    </div>
+                    <button class="analyze-btn" id="analyze-btn" onclick="analyzeContent()">
+                        Analizar video
+                    </button>
+                </div>
+                <div class="result-card" id="result-card">
+                    <div class="result-header">
+                        <div class="result-title">Resultado del análisis</div>
+                        <div class="result-platform" id="result-platform"></div>
+                    </div>
+                    <div id="result-content"></div>
+                </div>
+            </div>
+
+            <!-- SECCION 2: CREADORES -->
+            <div id="section-creadores" class="section">
+                <div class="form-card">
+                    <div class="form-section-title">Datos del creador</div>
+                    <div class="form-group">
+                        <label>Nombre del creador</label>
+                        <input type="text" id="creator-name" placeholder="Ej: MiduDev, Fazt, etc.">
+                    </div>
+                    <div class="form-group">
+                        <label>Plataforma principal</label>
+                        <select id="creator-platform">
+                            <option value="YouTube">YouTube</option>
+                            <option value="TikTok">TikTok</option>
+                            <option value="Instagram">Instagram</option>
+                            <option value="Twitch">Twitch</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nicho / Temática</label>
+                        <input type="text" id="creator-niche" placeholder="Ej: Programación, Marketing, Finanzas...">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Seguidores</label>
+                            <input type="text" id="creator-followers" placeholder="500,000">
+                        </div>
+                        <div class="form-group">
+                            <label>Videos publicados</label>
+                            <input type="text" id="creator-videos" placeholder="320">
+                        </div>
+                        <div class="form-group">
+                            <label>Frecuencia</label>
+                            <input type="text" id="creator-frequency" placeholder="3 por semana">
+                        </div>
+                        <div class="form-group">
+                            <label>Años activo</label>
+                            <input type="text" id="creator-years" placeholder="3">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción del perfil o bio</label>
+                        <textarea id="creator-bio" rows="3" placeholder="Pega aquí la bio o descripción del canal"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Títulos de sus videos más populares</label>
+                        <textarea id="creator-top-videos" rows="4" placeholder="Pega aquí los títulos de sus videos con más vistas, uno por línea"></textarea>
+                    </div>
+                    <button class="analyze-btn" onclick="analyzeCreator()">
+                        Analizar creador
+                    </button>
+                </div>
+                <div class="result-card" id="creator-result-card">
+                    <div class="result-header">
+                        <div class="result-title">Análisis del creador</div>
+                        <div class="result-platform" id="creator-result-platform"></div>
+                    </div>
+                    <div id="creator-result-content"></div>
+                </div>
+            </div>
+
+            <!-- SECCION 3: FLYERS -->
+            <div id="section-flyers" class="section">
+                <div class="form-card">
+                    <div class="form-section-title">Consultor de marketing</div>
+                    <div class="form-group">
+                        <label>¿Qué quieres promocionar?</label>
+                        <input type="text" id="flyer-product" placeholder="Ej: Mi canal de programación, curso de Python, servicio de diseño...">
+                    </div>
+                    <div class="form-group">
+                        <label>¿A quién va dirigido?</label>
+                        <input type="text" id="flyer-audience" placeholder="Ej: Estudiantes de programación entre 18 y 30 años">
+                    </div>
+                    <div class="form-group">
+                        <label>¿Dónde se va a usar?</label>
+                        <select id="flyer-type">
+                            <option value="flyer digital">Flyer digital para redes sociales</option>
+                            <option value="historia de Instagram">Historia de Instagram</option>
+                            <option value="banner de YouTube">Banner de YouTube</option>
+                            <option value="página de aterrizaje">Página de aterrizaje web</option>
+                            <option value="miniatura de YouTube">Miniatura de YouTube</option>
+                            <option value="post de LinkedIn">Post de LinkedIn</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Objetivo principal</label>
+                        <select id="flyer-goal">
+                            <option value="conseguir seguidores">Conseguir seguidores</option>
+                            <option value="vender un producto">Vender un producto</option>
+                            <option value="generar clics">Generar clics</option>
+                            <option value="dar a conocer mi marca">Dar a conocer mi marca</option>
+                            <option value="conseguir suscriptores">Conseguir suscriptores</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Información adicional (opcional)</label>
+                        <textarea id="flyer-extra" rows="3" placeholder="Cualquier detalle extra que quieras que la IA tenga en cuenta"></textarea>
+                    </div>
+                    <button class="analyze-btn" onclick="analyzeFlyer()">
+                        Obtener estrategia
+                    </button>
+                </div>
+                <div class="result-card" id="flyer-result-card">
+                    <div class="result-header">
+                        <div class="result-title">Estrategia de marketing</div>
+                        <div class="result-platform" id="flyer-result-platform"></div>
+                    </div>
+                    <div id="flyer-result-content"></div>
+                </div>
+            </div>
+
+            <!-- SECCION 4: URL -->
+<div id="section-url" class="section">
+    <div class="form-card">
+        <div class="form-section-title">Analizar por URL de YouTube</div>
+        <div class="form-group">
+            <label>URL del video</label>
+            <input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=...">
+        </div>
+        <button class="analyze-btn" onclick="analyzeUrl()">
+            Analizar video
+        </button>
+    </div>
+    <div class="result-card" id="url-result-card">
+        <div class="result-header">
+            <div class="result-title">Análisis del video</div>
+            <div class="result-platform">YouTube</div>
+        </div>
+        <div id="url-video-data"></div>
+        <div id="url-result-content"></div>
+    </div>
+</div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

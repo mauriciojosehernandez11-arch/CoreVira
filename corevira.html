@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoreVira</title>
+    <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+    --olive-dark: #2d3d28; --olive-mid: #3d5232; --olive-main: #4a5e3a;
+    --olive-light: #6b7f5a; --olive-soft: #8aab6e; --olive-pale: #c8d9b8;
+    --olive-ghost: #eef3ea; --white: #ffffff; --bg: #f8f9f6;
+    --text-dark: #1a2418; --text-mid: #3d5232; --text-muted: #6b7f5a;
+    --border-light: #dde8d4; --border-mid: #b8ccaa; --accent: #5a7a42;
+}
+body { font-family: 'Segoe UI', sans-serif; background: var(--white); color: var(--text-dark); min-height: 100vh; display: flex; overflow: hidden; }
+.sidebar { width: 280px; min-width: 280px; background: var(--olive-main); display: flex; flex-direction: column; height: 100vh; }
+.sidebar-header { padding: 28px 20px 18px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.logo { font-size: 1.5rem; font-weight: 700; color: #fff; letter-spacing: 2px; margin-bottom: 4px; }
+.logo span { color: var(--olive-pale); }
+.logo-sub { font-size: 0.72rem; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
+.new-analysis-btn { margin: 16px; padding: 10px 16px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; width: calc(100% - 32px); }
+.new-analysis-btn:hover { background: rgba(255,255,255,0.18); }
+.history-title, .nav-title { padding: 8px 20px; font-size: 0.68rem; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1.2px; }
+.history-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+.history-list::-webkit-scrollbar { width: 3px; }
+.history-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+.history-item { padding: 11px 20px; cursor: pointer; border-left: 2px solid transparent; transition: all 0.2s; position: relative; }
+.history-item:hover { background: rgba(255,255,255,0.08); border-left-color: rgba(255,255,255,0.4); }
+.history-item.active { background: rgba(255,255,255,0.13); border-left-color: #fff; }
+.history-item-title { font-size: 0.84rem; color: rgba(255,255,255,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+.history-item-meta { font-size: 0.71rem; color: rgba(255,255,255,0.4); display: flex; gap: 8px; align-items: center; }
+.platform-badge { background: rgba(255,255,255,0.12); border-radius: 4px; padding: 1px 7px; font-size: 0.67rem; color: rgba(255,255,255,0.7); }
+.delete-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: rgba(255,255,255,0.35); cursor: pointer; opacity: 0; transition: all 0.2s; padding: 4px 6px; border-radius: 4px; font-size: 0.75rem; }
+.history-item:hover .delete-btn { opacity: 1; }
+.delete-btn:hover { color: #ff8080; background: rgba(255,80,80,0.15); }
+.nav-section { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 4px; }
+.nav-item { padding: 10px 20px; cursor: pointer; font-size: 0.85rem; color: rgba(255,255,255,0.75); display: flex; align-items: center; gap: 10px; border-left: 2px solid transparent; transition: all 0.2s; }
+.nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.nav-item.active { background: rgba(255,255,255,0.13); border-left-color: #fff; color: #fff; font-weight: 600; }
+.main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--white); }
+.topbar { padding: 15px 32px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; background: var(--white); }
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.topbar-title { font-size: 0.9rem; color: var(--text-muted); }
+.topbar-title span { color: var(--text-dark); font-weight: 600; }
+.topbar-badge { font-size: 0.75rem; background: var(--olive-ghost); color: var(--olive-main); border: 1px solid var(--border-light); border-radius: 20px; padding: 4px 12px; font-weight: 500; }
+.menu-toggle { display: none; background: none; border: none; font-size: 1.4rem; color: var(--text-dark); cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1; }
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 99; }
+.content { flex: 1; overflow-y: auto; padding: 36px 40px; background: var(--bg); }
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+.form-card { background: var(--white); border: 1px solid var(--border-light); border-radius: 16px; padding: 32px; margin-bottom: 20px; animation: fadeIn 0.35s ease; box-shadow: 0 1px 4px rgba(74,94,58,0.06); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.form-section-title { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); font-weight: 600; }
+.form-group { margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; color: var(--text-mid); margin-bottom: 7px; font-weight: 600; }
+input, textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border-light); border-radius: 8px; padding: 10px 14px; color: var(--text-dark); font-size: 0.9rem; font-family: 'Segoe UI', sans-serif; transition: all 0.2s; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--olive-soft); background: var(--white); box-shadow: 0 0 0 3px rgba(138,171,110,0.15); }
+input::placeholder, textarea::placeholder { color: var(--olive-pale); font-size: 0.85rem; }
+textarea { resize: vertical; min-height: 90px; }
+select option { background: var(--white); color: var(--text-dark); }
+.form-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.analyze-btn { width: 100%; padding: 12px; background: var(--olive-main); border: none; border-radius: 8px; color: #fff; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-top: 14px; transition: all 0.25s; letter-spacing: 0.4px; }
+.analyze-btn:hover { background: var(--olive-mid); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(74,94,58,0.25); }
+.analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.loading-container { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: var(--text-muted); font-size: 0.88rem; }
+.loading-dots { display: flex; gap: 5px; }
+.loading-dots span { width: 6px; height: 6px; background: var(--olive-main); border-radius: 50%; animation: bounce 1.2s infinite; }
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-6px); opacity: 1; } }
+.result-card { background: var(--white); border: 1px solid var(--border-light); border-radius: 16px; padding: 32px; display: none; animation: fadeIn 0.35s ease; box-shadow: 0 1px 4px rgba(74,94,58,0.06); }
+.result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light); }
+.result-title { font-size: 0.8rem; color: var(--olive-main); font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; }
+.result-platform { font-size: 0.75rem; color: var(--text-muted); background: var(--olive-ghost); border: 1px solid var(--border-light); border-radius: 20px; padding: 3px 12px; font-weight: 500; }
+#result-content, #creator-result-content, #flyer-result-content { color: var(--text-dark); line-height: 1.9; font-size: 0.9rem; white-space: pre-wrap; }
+.section { display: none; }
+.active-section { display: block; }
+.coming-soon { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.coming-soon-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.4; }
+.coming-soon-text { font-size: 1rem; font-weight: 600; color: var(--olive-main); margin-bottom: 8px; }
+@media (max-width: 900px) {
+    .form-row { grid-template-columns: repeat(2, 1fr); }
+    .content { padding: 24px 20px; }
+    .sidebar { width: 260px; min-width: 260px; }
+}
+@media (max-width: 640px) {
+    body { overflow: auto; }
+    .sidebar { position: fixed; left: -280px; top: 0; width: 280px; min-width: 280px; height: 100vh; z-index: 100; transition: left 0.3s ease; }
+    .sidebar.open { left: 0; }
+    .sidebar-overlay.open { display: block; }
+    .main { width: 100%; height: auto; min-height: 100vh; overflow: visible; }
+    .topbar { padding: 12px 16px; position: sticky; top: 0; z-index: 10; }
+    .menu-toggle { display: block; }
+    .content { padding: 16px; overflow: visible; }
+    .form-card, .result-card { padding: 20px 16px; border-radius: 12px; }
+    .form-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .analyze-btn { padding: 14px; font-size: 1rem; }
+}
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">Core<span>Vira</span></div>
+        <div class="logo-sub">Suite de marketing con IA</div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-title">Secciones</div>
+        <div class="nav-item active" onclick="switchSection('videos', this)">
+            <span>▶</span> Analizador de videos
+        </div>
+        <div class="nav-item" onclick="switchSection('creadores', this)">
+            <span>👤</span> Analizador de creadores
+        </div>
+        <div class="nav-item" onclick="switchSection('flyers', this)">
+            <span>✦</span> Consultor de marketing
+        </div>
+        <div class="nav-item" onclick="switchSection('url', this)">
+            <span>🔗</span> Analizar por URL
+        </div>
+    </div>
+    <div class="nav-title" style="margin-top: 8px;">Historial</div>
+    <div class="history-list" id="history-list"></div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <div class="topbar-left">
+            <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+            <div class="topbar-title"><span id="topbar-section">Analizador de videos</span></div>
+        </div>
+        <div class="topbar-badge">Powered by Groq</div>
+    </div>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="content">
+
+        <!-- VIDEOS -->
+        <div id="section-videos" class="section active-section">
+            <div class="form-card">
+                <div class="form-section-title">Datos del video</div>
+                <div class="form-group">
+                    <label>Plataforma</label>
+                    <select id="platform">
+                        <option>YouTube</option><option>TikTok</option>
+                        <option>Instagram</option><option>Facebook</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Título del video</label>
+                    <input type="text" id="title" placeholder="Ej: Aprendí Python en 24 horas...">
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <textarea id="description" rows="4" placeholder="Pega aquí la descripción completa"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Hashtags</label>
+                    <input type="text" id="hashtags" placeholder="#python #programacion">
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Vistas</label><input type="text" id="views" placeholder="2,300,000"></div>
+                    <div class="form-group"><label>Likes</label><input type="text" id="likes" placeholder="180,000"></div>
+                    <div class="form-group"><label>Comentarios</label><input type="text" id="comments" placeholder="4,200"></div>
+                    <div class="form-group"><label>Duración</label><input type="text" id="duration" placeholder="12:34"></div>
+                </div>
+                <button class="analyze-btn" id="analyze-btn" onclick="analyzeContent()">Analizar video</button>
+            </div>
+            <div class="result-card" id="result-card">
+                <div class="result-header">
+                    <div class="result-title">Resultado del análisis</div>
+                    <div class="result-platform" id="result-platform"></div>
+                </div>
+                <div id="result-content"></div>
+            </div>
+        </div>
+
+        <!-- CREADORES -->
+        <div id="section-creadores" class="section">
+            <div class="form-card">
+                <div class="form-section-title">Datos del creador</div>
+                <div class="form-group"><label>Nombre del creador</label><input type="text" id="creator-name" placeholder="Ej: MiduDev, Fazt..."></div>
+                <div class="form-group">
+                    <label>Plataforma principal</label>
+                    <select id="creator-platform"><option>YouTube</option><option>TikTok</option><option>Instagram</option><option>Twitch</option></select>
+                </div>
+                <div class="form-group"><label>Nicho / Temática</label><input type="text" id="creator-niche" placeholder="Ej: Programación, Marketing..."></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Seguidores</label><input type="text" id="creator-followers" placeholder="500,000"></div>
+                    <div class="form-group"><label>Videos publicados</label><input type="text" id="creator-videos" placeholder="320"></div>
+                    <div class="form-group"><label>Frecuencia</label><input type="text" id="creator-frequency" placeholder="3 por semana"></div>
+                    <div class="form-group"><label>Años activo</label><input type="text" id="creator-years" placeholder="3"></div>
+                </div>
+                <div class="form-group"><label>Bio del canal</label><textarea id="creator-bio" rows="3" placeholder="Pega aquí la bio del canal"></textarea></div>
+                <div class="form-group"><label>Títulos de sus videos más populares</label><textarea id="creator-top-videos" rows="4" placeholder="Un título por línea"></textarea></div>
+                <button class="analyze-btn" onclick="analyzeCreator()">Analizar creador</button>
+            </div>
+            <div class="result-card" id="creator-result-card">
+                <div class="result-header">
+                    <div class="result-title">Análisis del creador</div>
+                    <div class="result-platform" id="creator-result-platform"></div>
+                </div>
+                <div id="creator-result-content"></div>
+            </div>
+        </div>
+
+        <!-- FLYERS -->
+        <div id="section-flyers" class="section">
+            <div class="form-card">
+                <div class="form-section-title">Consultor de marketing</div>
+                <div class="form-group"><label>¿Qué quieres promocionar?</label><input type="text" id="flyer-product" placeholder="Ej: Mi canal, curso, servicio..."></div>
+                <div class="form-group"><label>¿A quién va dirigido?</label><input type="text" id="flyer-audience" placeholder="Ej: Estudiantes de 18 a 30 años"></div>
+                <div class="form-group">
+                    <label>¿Dónde se va a usar?</label>
+                    <select id="flyer-type">
+                        <option value="flyer digital">Flyer digital para redes sociales</option>
+                        <option value="historia de Instagram">Historia de Instagram</option>
+                        <option value="banner de YouTube">Banner de YouTube</option>
+                        <option value="página de aterrizaje">Página de aterrizaje web</option>
+                        <option value="miniatura de YouTube">Miniatura de YouTube</option>
+                        <option value="post de LinkedIn">Post de LinkedIn</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Objetivo principal</label>
+                    <select id="flyer-goal">
+                        <option value="conseguir seguidores">Conseguir seguidores</option>
+                        <option value="vender un producto">Vender un producto</option>
+                        <option value="generar clics">Generar clics</option>
+                        <option value="dar a conocer mi marca">Dar a conocer mi marca</option>
+                        <option value="conseguir suscriptores">Conseguir suscriptores</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Información adicional (opcional)</label><textarea id="flyer-extra" rows="3" placeholder="Detalles extra para la IA"></textarea></div>
+                <button class="analyze-btn" onclick="analyzeFlyer()">Obtener estrategia</button>
+            </div>
+            <div class="result-card" id="flyer-result-card">
+                <div class="result-header">
+                    <div class="result-title">Estrategia de marketing</div>
+                    <div class="result-platform" id="flyer-result-platform"></div>
+                </div>
+                <div id="flyer-result-content"></div>
+            </div>
+        </div>
+
+        <!-- URL -->
+        <div id="section-url" class="section">
+            <div class="form-card">
+                <div class="form-section-title">Analizar por URL</div>
+                <div class="form-group"><label>URL del video de YouTube</label><input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=..."></div>
+                <div class="coming-soon">
+                    <div class="coming-soon-icon">🔗</div>
+                    <div class="coming-soon-text">Próximamente</div>
+                    <p>Esta función requiere la API de YouTube. Estará disponible en la próxima versión.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const API_URL = 'http://192.168.100.249:5000';
+let currentId = null;
+
+document.addEventListener('DOMContentLoaded', () => { loadHistory(); });
+
+function toggleSidebar() {
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.querySelector('.sidebar-overlay').classList.toggle('open');
+}
+
+function switchSection(section, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(`section-${section}`).classList.add('active-section');
+    el.classList.add('active');
+    const titles = { videos: 'Analizador de videos', creadores: 'Analizador de creadores', flyers: 'Consultor de marketing', url: 'Analizar por URL' };
+    document.getElementById('topbar-section').textContent = titles[section];
+    document.querySelector('.sidebar').classList.remove('open');
+    document.querySelector('.sidebar-overlay').classList.remove('open');
+}
+
+async function analyzeContent() {
+    const data = {
+        platform: document.getElementById('platform').value,
+        title: document.getElementById('title').value,
+        description: document.getElementById('description').value,
+        hashtags: document.getElementById('hashtags').value,
+        views: document.getElementById('views').value,
+        likes: document.getElementById('likes').value,
+        comments: document.getElementById('comments').value,
+        duration: document.getElementById('duration').value
+    };
+    if (!data.title) { alert('Ingresa al menos el título del video'); return; }
+    const btn = document.getElementById('analyze-btn');
+    const resultCard = document.getElementById('result-card');
+    const resultContent = document.getElementById('result-content');
+    btn.disabled = true; btn.textContent = 'Analizando...';
+    resultCard.style.display = 'block';
+    resultContent.innerHTML = '<div class="loading-container"><div class="loading-dots"><span></span><span></span><span></span></div>Analizando con IA...</div>';
+    try {
+        const res = await fetch(`${API_URL}/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const result = await res.json();
+        if (result.success) { resultContent.textContent = result.analysis; document.getElementById('result-platform').textContent = data.platform; loadHistory(); }
+        else { resultContent.textContent = 'Error al analizar. Intenta de nuevo.'; }
+    } catch (e) { resultContent.textContent = 'Error de conexión. Asegúrate de que el servidor está corriendo.'; }
+    btn.disabled = false; btn.textContent = 'Analizar video';
+}
+
+async function analyzeCreator() {
+    const data = {
+        name: document.getElementById('creator-name').value,
+        platform: document.getElementById('creator-platform').value,
+        niche: document.getElementById('creator-niche').value,
+        followers: document.getElementById('creator-followers').value,
+        videos: document.getElementById('creator-videos').value,
+        frequency: document.getElementById('creator-frequency').value,
+        years: document.getElementById('creator-years').value,
+        bio: document.getElementById('creator-bio').value,
+        top_videos: document.getElementById('creator-top-videos').value
+    };
+    if (!data.name) { alert('Ingresa el nombre del creador'); return; }
+    const resultCard = document.getElementById('creator-result-card');
+    const resultContent = document.getElementById('creator-result-content');
+    resultCard.style.display = 'block';
+    resultContent.innerHTML = '<div class="loading-container"><div class="loading-dots"><span></span><span></span><span></span></div>Analizando creador...</div>';
+    try {
+        const res = await fetch(`${API_URL}/analyze-creator`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const result = await res.json();
+        if (result.success) { resultContent.textContent = result.analysis; document.getElementById('creator-result-platform').textContent = data.platform; }
+        else { resultContent.textContent = 'Error al analizar. Intenta de nuevo.'; }
+    } catch (e) { resultContent.textContent = 'Error de conexión.'; }
+}
+
+async function analyzeFlyer() {
+    const data = {
+        product: document.getElementById('flyer-product').value,
+        audience: document.getElementById('flyer-audience').value,
+        type: document.getElementById('flyer-type').value,
+        goal: document.getElementById('flyer-goal').value,
+        extra: document.getElementById('flyer-extra').value
+    };
+    if (!data.product) { alert('Ingresa qué quieres promocionar'); return; }
+    const resultCard = document.getElementById('flyer-result-card');
+    const resultContent = document.getElementById('flyer-result-content');
+    resultCard.style.display = 'block';
+    resultContent.innerHTML = '<div class="loading-container"><div class="loading-dots"><span></span><span></span><span></span></div>Creando estrategia...</div>';
+    try {
+        const res = await fetch(`${API_URL}/analyze-flyer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const result = await res.json();
+        if (result.success) { resultContent.textContent = result.analysis; document.getElementById('flyer-result-platform').textContent = data.type; }
+        else { resultContent.textContent = 'Error al analizar. Intenta de nuevo.'; }
+    } catch (e) { resultContent.textContent = 'Error de conexión.'; }
+}
+
+async function loadHistory() {
+    try {
+        const res = await fetch(`${API_URL}/history`);
+        const analyses = await res.json();
+        const list = document.getElementById('history-list');
+        if (analyses.length === 0) { list.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.3);font-size:0.8rem;">Sin análisis aún</div>'; return; }
+        list.innerHTML = analyses.map(a => `<div class="history-item ${currentId===a.id?'active':''}" onclick="loadAnalysis(${a.id})"><div class="history-item-title">${a.title||'Sin título'}</div><div class="history-item-meta"><span class="platform-badge">${a.platform}</span><span>${a.created_at}</span></div><button class="delete-btn" onclick="deleteAnalysis(event,${a.id})">✕</button></div>`).join('');
+    } catch (e) { console.error('Error cargando historial'); }
+}
+
+async function loadAnalysis(id) {
+    currentId = id;
+    try {
+        const res = await fetch(`${API_URL}/history/${id}`);
+        const a = await res.json();
+        document.getElementById('platform').value = a.platform;
+        document.getElementById('title').value = a.title || '';
+        document.getElementById('description').value = a.description || '';
+        document.getElementById('hashtags').value = a.hashtags || '';
+        document.getElementById('views').value = a.views || '';
+        document.getElementById('likes').value = a.likes || '';
+        document.getElementById('comments').value = a.comments || '';
+        document.getElementById('duration').value = a.duration || '';
+        const resultCard = document.getElementById('result-card');
+        const resultContent = document.getElementById('result-content');
+        resultCard.style.display = 'block';
+        resultContent.textContent = a.result;
+        document.getElementById('result-platform').textContent = a.platform;
+        document.querySelectorAll('.history-item').forEach(i => i.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+    } catch (e) { console.error('Error cargando análisis'); }
+}
+
+async function deleteAnalysis(event, id) {
+    event.stopPropagation();
+    try {
+        await fetch(`${API_URL}/history/${id}`, { method: 'DELETE' });
+        if (currentId === id) { currentId = null; document.getElementById('result-card').style.display = 'none'; }
+        loadHistory();
+    } catch (e) { console.error('Error eliminando'); }
+}
+</script>
+</body>
+</html>
